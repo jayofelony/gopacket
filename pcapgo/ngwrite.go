@@ -65,6 +65,27 @@ func NewNgWriter(w io.Writer, linkType layers.LinkType) (*NgWriter, error) {
 	return NewNgWriterInterface(w, intf, DefaultNgWriterOptions)
 }
 
+// NewNgWriterAppendInterface returns a writer that appends Enhanced Packet
+// Blocks referencing interface ID 0 without writing a new Section Header or
+// Interface Description Block, so it continues whatever section is already
+// present in w instead of starting a new one. The caller must position w at
+// the end of an existing, valid pcapng stream whose most recently written
+// section already declared exactly one interface (id 0) with a compatible
+// link type - typically produced by an earlier call to NewNgWriterInterface
+// with a single interface, which is the only way this package's Ng writer
+// ever produces a file. Only WritePacket/Flush are meaningful on the
+// returned writer; AddInterface/WriteInterfaceStats would target an
+// interface never declared in this writer's own section and should not be
+// used.
+func NewNgWriterAppendInterface(w io.Writer, options NgWriterOptions) *NgWriter {
+	return &NgWriter{
+		w:         bufio.NewWriter(w),
+		options:   options,
+		intf:      1,
+		indexToID: map[int]int{0: 0},
+	}
+}
+
 // NewNgWriterInterface initializes and returns a new writer. Additionally, one section and one interface (without statistics) is written to the file.
 // Flush must be called before the file is closed, or if eventual unwritten information should be written out to the storage device.
 //
